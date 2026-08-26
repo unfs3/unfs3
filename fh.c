@@ -485,9 +485,14 @@ unfs3_fh_t fh_decode(const nfs_fh3 *fh)
     const char *buf;
 
     assert(fh);
-    assert(fh->data.data_len >= FH_MINLEN);
-    assert(fh->data.data_len <= (FH_MINLEN + FH_MAXLEN));
-    assert(fh->data.data_val);
+
+    /* a client can send us any garbage as a filehandle; reject anything
+     * that doesn't fit the encoding instead of asserting on it */
+    if (!fh->data.data_val || fh->data.data_len < FH_MINLEN
+        || fh->data.data_len > (FH_MINLEN + FH_MAXLEN)) {
+        memset(&obj, 0, sizeof(obj));
+        return obj;
+    }
 
     buf = fh->data.data_val;
 
@@ -502,7 +507,10 @@ unfs3_fh_t fh_decode(const nfs_fh3 *fh)
     memcpy(&obj.len, buf, sizeof(obj.len));
     buf += sizeof(obj.len);
 
-    assert(fh->data.data_len == (FH_MINLEN + obj.len));
+    if (fh->data.data_len != (FH_MINLEN + obj.len)) {
+        memset(&obj, 0, sizeof(obj));
+        return obj;
+    }
 
     if (obj.len)
         memcpy(obj.inos, buf, obj.len);
