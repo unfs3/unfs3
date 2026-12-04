@@ -707,15 +707,7 @@ static void mountprog_3(struct svc_req *rqstp, register SVCXPRT * transp)
 static int
 _socket_getdomain(int socket)
 {
-#ifdef SO_DOMAIN
-    int ret, domain;
-    socklen_t len;
-    len = sizeof(domain);
-    ret = getsockopt(socket, SOL_SOCKET, SO_DOMAIN, (void*)&domain, &len);
-    if (ret == -1)
-        return -1;
-    return domain;
-#elif defined(PROC_PIDFDSOCKETINFO)
+#ifdef PROC_PIDFDSOCKETINFO
     struct socket_fdinfo info;
     int ret;
     ret = proc_pidfdinfo(getpid(), socket, PROC_PIDFDSOCKETINFO, &info,
@@ -724,18 +716,36 @@ _socket_getdomain(int socket)
     if (ret <= 0)
         return -1;
     return info.psi.soi_family;
-#elif defined(SO_PROTOCOL_INFO)
-    WSAPROTOCOL_INFO info;
-    socklen_t len;
-
-    len = sizeof(info);
-    if (getsockopt(socket, SOL_SOCKET, SO_PROTOCOL_INFO, (void*)&info, &len))
-        return -1;
-
-    return info.iAddressFamily;
-#else
-#error no way to get socket domain
 #endif
+#ifdef SO_DOMAIN
+    {
+        int domain;
+        socklen_t len = sizeof(domain);
+        if (getsockopt(socket, SOL_SOCKET, SO_DOMAIN, (void*)&domain, &len) == 0)
+            return domain;
+        /* SO_DOMAIN unsupported by the kernel (e.g. WSL1): fall through. */
+    }
+#endif
+#ifdef SO_PROTOCOL_INFO
+    {
+        WSAPROTOCOL_INFO info;
+        socklen_t len = sizeof(info);
+        if (getsockopt(socket, SOL_SOCKET, SO_PROTOCOL_INFO, (void*)&info, &len) == 0)
+            return info.iAddressFamily;
+    }
+#endif
+    /* Generic fallback: derive the socket family from its local address.
+     * Works for both bound and freshly created (unbound) sockets, since
+     * getsockname reports the creation family. */
+    {
+        struct sockaddr_storage ss;
+        socklen_t len = sizeof(ss);
+        memset(&ss, 0, sizeof(ss));
+        if (getsockname(socket, (struct sockaddr*)&ss, &len) == 0 &&
+            (ss.ss_family == AF_INET || ss.ss_family == AF_INET6))
+            return ss.ss_family;
+    }
+    return -1;
 }
 
 
