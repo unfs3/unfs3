@@ -1,0 +1,12 @@
+# Defaults for unfs3 (sourced by unfs3.service)
+
+# Exports file (exports(5) syntax, see unfsd(8)).
+UNFSD_EXPORTS=/etc/unfs3/exports
+
+# Extra options for unfsd, see "unfsd -h". Examples:
+#   -t          TCP only
+#   -p          do not register with rpcbind (clients need port=/mountport=)
+#   -n 2049     NFS port
+#   -m 2049     MOUNT port
+#   -l <addr>   bind address
+UNFSD_OPTS=""

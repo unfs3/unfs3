@@ -1,0 +1,18 @@
+[Unit]
+Description=UNFS3 user-space NFSv3 server
+Documentation=man:unfsd(8)
+Wants=network-online.target rpcbind.socket
+After=network-online.target rpcbind.socket rpcbind.service
+
+[Service]
+Type=simple
+Environment=UNFSD_EXPORTS=/etc/unfs3/exports
+Environment=UNFSD_OPTS=
+EnvironmentFile=-/etc/default/unfs3
+ExecStartPre=/usr/sbin/unfsd -T -e ${UNFSD_EXPORTS}
+ExecStart=/usr/sbin/unfsd -d -e ${UNFSD_EXPORTS} $UNFSD_OPTS
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
