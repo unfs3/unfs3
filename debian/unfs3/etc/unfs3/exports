@@ -1,0 +1,5 @@
+# /etc/unfs3/exports: directories exported by unfsd.
+# Syntax is like exports(5); see unfsd(8) for supported options.
+#
+# Example:
+# /srv/nfs	192.168.1.0/24(rw,no_root_squash)

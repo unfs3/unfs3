@@ -1,0 +1,18 @@
+Package: unfs3
+Version: 0.11.0-1
+Architecture: amd64
+Maintainer: Yerel Paketçi <root@localhost>
+Installed-Size: 178
+Depends: libc6 (>= 2.38), libtirpc3t64 (>= 1.0.2)
+Recommends: rpcbind
+Section: net
+Priority: optional
+Homepage: https://github.com/unfs3/unfs3
+Description: user-space NFSv3 server
+ UNFS3 is a user-space implementation of the NFSv3 server specification.
+ It provides a daemon for the MOUNT and NFS protocols, which are used by
+ NFS clients for accessing files on the server.
+ .
+ Unlike the in-kernel NFS server it needs no special kernel support or
+ privileges, so it can run inside unprivileged containers (e.g. LXC
+ with user namespaces). File locking (NLM) and NFSv4 are not supported.

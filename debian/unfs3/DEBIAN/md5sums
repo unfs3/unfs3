@@ -1,0 +1,9 @@
+2504cef8025a3fc9cc9da8c5fca44093  usr/lib/systemd/system/unfs3.service
+b8782f675cb8df2ce81d1d9038ac2c71  usr/sbin/unfsd
+935f8c2e525b9c9321518fd34930cca4  usr/share/doc/unfs3/README.md
+bbac28763b6e75f5f5917d39752088a9  usr/share/doc/unfs3/README.nfsroot
+a534e84360136d8032fcf9c85990bcd7  usr/share/doc/unfs3/changelog.Debian.gz
+b449d9b6f142e855dd740ea040d86f48  usr/share/doc/unfs3/copyright
+fe81fae19ab21722f8a517fc6aa8440b  usr/share/doc/unfs3/passwords.txt
+9be13cfcb7558dad19b854169b4d3de5  usr/share/man/man7/tags.7.gz
+eef5cb17f4dbc7b7cc691294d70520da  usr/share/man/man8/unfsd.8.gz
