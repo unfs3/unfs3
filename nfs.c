@@ -502,7 +502,7 @@ CREATE3res *nfsproc3_create_3_svc(CREATE3args * argp, struct svc_req * rqstp)
     int fd = -1, res = -1;
     backend_statstruct buf;
     uint32 gen;
-    int flags = O_RDWR | O_CREAT | O_TRUNC | O_NONBLOCK;
+    int flags = O_RDWR | O_CREAT | O_NONBLOCK;
 
     PREP(path, argp->where.dir);
     result.status = join(cat_name(path, argp->where.name, obj), exports_rw());
@@ -516,6 +516,10 @@ CREATE3res *nfsproc3_create_3_svc(CREATE3args * argp, struct svc_req * rqstp)
     if (argp->how.mode != EXCLUSIVE) {
         new_attr = argp->how.createhow3_u.obj_attributes;
         result.status = join(result.status, atomic_attr(new_attr));
+
+        /* an existing file keeps its contents, unless told otherwise */
+        if (new_attr.size.set_it == TRUE)
+            flags = flags | O_TRUNC;
     } else {
         new_attr.mode.set_it = FALSE;
     }
