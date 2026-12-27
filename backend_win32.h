@@ -72,6 +72,10 @@
   only applies to atime/mtime. We are choosing 2 seconds.
 */
 #define backend_time_delta_seconds 2
+#define backend_time_delta_nseconds 0
+#define backend_atime_nsec(buf) 0
+#define backend_mtime_nsec(buf) 0
+#define backend_ctime_nsec(buf) 0
 #define backend_pathconf_case_insensitive TRUE
 #define backend_getpwnam(name) NULL
 #define backend_gen_nonce win_gen_nonce

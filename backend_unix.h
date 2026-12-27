@@ -66,7 +66,6 @@
 #define backend_dirstream DIR
 #define backend_statvfsstruct struct statvfs
 #define backend_fsinfo_properties FSF3_LINK | FSF3_SYMLINK | FSF3_HOMOGENEOUS | FSF3_CANSETTIME;
-#define backend_time_delta_seconds 1
 #define backend_pathconf_case_insensitive FALSE
 #define backend_passwdstruct struct passwd
 #define backend_getpwnam getpwnam
@@ -78,6 +77,35 @@
 #define backend_lchown lchown
 #else
 #define backend_lchown chown
+#endif
+
+#if HAVE_UTIMENSAT == 1
+#define backend_utimensat utimensat
+#endif
+
+/* Only report nanoseconds if they can be set as well. Otherwise, setting the
+   time of a file could make it older than one that was written before it. */
+#if HAVE_UTIMENSAT == 1 && !defined(AFS_SUPPORT)
+#  if defined(HAVE_STRUCT_STAT_ST_MTIM_TV_NSEC)
+#    define backend_atime_nsec(buf) ((buf).st_atim.tv_nsec)
+#    define backend_mtime_nsec(buf) ((buf).st_mtim.tv_nsec)
+#    define backend_ctime_nsec(buf) ((buf).st_ctim.tv_nsec)
+#  elif defined(HAVE_STRUCT_STAT_ST_MTIMESPEC_TV_NSEC)
+#    define backend_atime_nsec(buf) ((buf).st_atimespec.tv_nsec)
+#    define backend_mtime_nsec(buf) ((buf).st_mtimespec.tv_nsec)
+#    define backend_ctime_nsec(buf) ((buf).st_ctimespec.tv_nsec)
+#  endif
+#endif
+
+#ifdef backend_mtime_nsec
+#define backend_time_delta_seconds 0
+#define backend_time_delta_nseconds 1
+#else
+#define backend_atime_nsec(buf) 0
+#define backend_mtime_nsec(buf) 0
+#define backend_ctime_nsec(buf) 0
+#define backend_time_delta_seconds 1
+#define backend_time_delta_nseconds 0
 #endif
 
 #ifdef AFS_SUPPORT
