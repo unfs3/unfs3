@@ -99,9 +99,11 @@ pre_op_attr get_pre_cached(void)
 
     result.pre_op_attr_u.attributes.size = st_cache.st_size;
     result.pre_op_attr_u.attributes.mtime.seconds = st_cache.st_mtime;
-    result.pre_op_attr_u.attributes.mtime.nseconds = 0;
+    result.pre_op_attr_u.attributes.mtime.nseconds =
+        backend_mtime_nsec(st_cache);
     result.pre_op_attr_u.attributes.ctime.seconds = st_cache.st_ctime;
-    result.pre_op_attr_u.attributes.ctime.nseconds = 0;
+    result.pre_op_attr_u.attributes.ctime.nseconds =
+        backend_ctime_nsec(st_cache);
 
     return result;
 }
@@ -212,11 +214,14 @@ post_op_attr get_post_buf(backend_statstruct buf, struct svc_req * req)
     }
 
     result.post_op_attr_u.attributes.atime.seconds = buf.st_atime;
-    result.post_op_attr_u.attributes.atime.nseconds = 0;
+    result.post_op_attr_u.attributes.atime.nseconds =
+        backend_atime_nsec(buf);
     result.post_op_attr_u.attributes.mtime.seconds = buf.st_mtime;
-    result.post_op_attr_u.attributes.mtime.nseconds = 0;
+    result.post_op_attr_u.attributes.mtime.nseconds =
+        backend_mtime_nsec(buf);
     result.post_op_attr_u.attributes.ctime.seconds = buf.st_ctime;
-    result.post_op_attr_u.attributes.ctime.nseconds = 0;
+    result.post_op_attr_u.attributes.ctime.nseconds =
+        backend_ctime_nsec(buf);
 
     return result;
 }
@@ -285,13 +290,38 @@ post_op_attr get_post_cached(struct svc_req * req)
  */
 static nfsstat3 set_time(const char *path, backend_statstruct buf, sattr3 new)
 {
+#ifdef backend_utimensat
+    struct timespec stamps[2];
+#else
     time_t new_atime, new_mtime;
     struct timeval stamps[2];
+#endif
     int res;
 
     /* set atime and mtime */
     if (new.atime.set_it != DONT_CHANGE || new.mtime.set_it != DONT_CHANGE) {
 
+#ifdef backend_utimensat
+        (void) buf;
+
+        /* compute atime to set */
+        stamps[0].tv_sec = new.atime.set_atime_u.atime.seconds;
+        stamps[0].tv_nsec = new.atime.set_atime_u.atime.nseconds;
+        if (new.atime.set_it == SET_TO_SERVER_TIME)
+            stamps[0].tv_nsec = UTIME_NOW;
+        else if (new.atime.set_it == DONT_CHANGE)
+            stamps[0].tv_nsec = UTIME_OMIT;
+
+        /* compute mtime to set */
+        stamps[1].tv_sec = new.mtime.set_mtime_u.mtime.seconds;
+        stamps[1].tv_nsec = new.mtime.set_mtime_u.mtime.nseconds;
+        if (new.mtime.set_it == SET_TO_SERVER_TIME)
+            stamps[1].tv_nsec = UTIME_NOW;
+        else if (new.mtime.set_it == DONT_CHANGE)
+            stamps[1].tv_nsec = UTIME_OMIT;
+
+        res = backend_utimensat(AT_FDCWD, path, stamps, AT_SYMLINK_NOFOLLOW);
+#else
         /* compute atime to set */
         if (new.atime.set_it == SET_TO_SERVER_TIME)
             new_atime = time(NULL);
@@ -317,6 +347,7 @@ static nfsstat3 set_time(const char *path, backend_statstruct buf, sattr3 new)
         res = backend_lutimes(path, stamps);
 #else
         res = backend_utimes(path, stamps);
+#endif
 #endif
 
         if (res == -1)

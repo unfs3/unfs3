@@ -235,17 +235,12 @@ char *fh_decomp(nfs_fh3 fh)
                 /* export point does not exist. This probably means that we
                    are using autofs and no media is inserted. Fill stat cache
                    with dummy information */
+                memset(&st_cache, 0, sizeof(st_cache));
                 st_cache.st_mode = S_IFDIR | S_IRWXU | S_IRWXG | S_IRWXO;
                 st_cache.st_nlink = 2;
-                st_cache.st_uid = 0;
-                st_cache.st_gid = 0;
-                st_cache.st_rdev = 0;
                 st_cache.st_size = 4096;
                 st_cache.st_blksize = 512;
                 st_cache.st_blocks = 8;
-                st_cache.st_atime = 0;
-                st_cache.st_mtime = 0;
-                st_cache.st_ctime = 0;
             } else {
                 /* Stat was OK, but make sure the values are sane. Supermount
                    returns insane values when no media is inserted, for

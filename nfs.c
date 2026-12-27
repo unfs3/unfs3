@@ -157,7 +157,9 @@ static nfsstat3 in_sync(sattrguard3 guard, pre_op_attr pre)
         return NFS3_OK;
 
     if (guard.sattrguard3_u.obj_ctime.seconds !=
-        pre.pre_op_attr_u.attributes.ctime.seconds)
+        pre.pre_op_attr_u.attributes.ctime.seconds ||
+        guard.sattrguard3_u.obj_ctime.nseconds !=
+        pre.pre_op_attr_u.attributes.ctime.nseconds)
         return NFS3ERR_NOT_SYNC;
 
     return NFS3_OK;
@@ -1050,7 +1052,8 @@ FSINFO3res *nfsproc3_fsinfo_3_svc(FSINFO3args * argp, struct svc_req * rqstp)
     result.FSINFO3res_u.resok.dtpref = 4096;
     result.FSINFO3res_u.resok.maxfilesize = ~0ULL;
     result.FSINFO3res_u.resok.time_delta.seconds = backend_time_delta_seconds;
-    result.FSINFO3res_u.resok.time_delta.nseconds = 0;
+    result.FSINFO3res_u.resok.time_delta.nseconds =
+        backend_time_delta_nseconds;
     result.FSINFO3res_u.resok.properties = backend_fsinfo_properties;
 
     return &result;
